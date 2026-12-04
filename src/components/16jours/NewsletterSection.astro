@@ -79,7 +79,7 @@
     const data = Object.fromEntries(formData.entries());
 
     try {
-      const response = await fetch("https://potential-rafa-amp1-00541efa.koyeb.app/api/newsletter", {
+      const response = await fetch("https://amp-backend-workers.ampbenin.workers.dev/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),

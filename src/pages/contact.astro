@@ -219,7 +219,7 @@ document.addEventListener("DOMContentLoaded", function () {
     statusMessage.textContent = i18nSending;
 
     try {
-      var response = await fetch("https://potential-rafa-amp1-00541efa.koyeb.app/api/contact", {
+      var response = await fetch("https://amp-backend-workers.ampbenin.workers.dev/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
