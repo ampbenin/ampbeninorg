@@ -48,17 +48,16 @@ const FIELD_TYPES = [
   { value: "DATE", label: "Date" },
   { value: "SELECT", label: "Choix (liste déroulante)" },
   { value: "CHECKBOX", label: "Case à cocher" },
+  { value: "IMAGE", label: "Image" },
+  { value: "PDF", label: "PDF" },
 ];
 
 // Types dédiés au formulaire de preuve d'une tâche — volontairement
-// DISTINCT de FIELD_TYPES (formulaire de candidature) : URL/IMAGE
-// n'apparaissent jamais comme option dans le constructeur de candidature,
-// que l'assistant candidat (VolunteerApplicationForm.jsx) ne sait pas rendre.
-const PROOF_FIELD_TYPES = [
-  ...FIELD_TYPES,
-  { value: "URL", label: "URL (avec aperçu du lien)" },
-  { value: "IMAGE", label: "Image (upload)" },
-];
+// DISTINCT de FIELD_TYPES (formulaire de candidature) : URL n'apparaît
+// jamais comme option dans le constructeur de candidature, que l'assistant
+// candidat (VolunteerApplicationForm.jsx) ne sait pas rendre (IMAGE/PDF, en
+// revanche, sont communs aux deux formulaires depuis le 2026-12-15).
+const PROOF_FIELD_TYPES = [...FIELD_TYPES, { value: "URL", label: "URL (avec aperçu du lien)" }];
 
 const CONDITIONAL_TRIGGER_TYPES = ["SELECT", "CHECKBOX"];
 const APPLICANT_FIELD_IDS = ["applicantFirstName", "applicantLastName", "applicantEmail", "applicantPhone"];
@@ -101,6 +100,13 @@ const getFieldDepth = (field, fieldsById, guard = new Set()) => {
 const formatResponseValue = (field, value) => {
   if (value === undefined || value === null || value === "") return "—";
   if (field.type === "CHECKBOX") return value ? "Oui" : "Non";
+  if (["FILE", "IMAGE", "PDF"].includes(field.type)) {
+    return (
+      <a href={value} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline" onClick={(e) => e.stopPropagation()}>
+        📎 Voir le fichier
+      </a>
+    );
+  }
   return String(value);
 };
 

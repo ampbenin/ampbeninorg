@@ -30,6 +30,8 @@ const FIELD_TYPES = [
   { value: 'SELECT', label: 'Choix (liste déroulante)' },
   { value: 'CHECKBOX', label: 'Case à cocher' },
   { value: 'FILE', label: 'Fichier (CV, diplôme...)' },
+  { value: 'IMAGE', label: 'Image' },
+  { value: 'PDF', label: 'PDF' },
 ];
 
 const STATUS_LABELS = {
@@ -512,19 +514,23 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
               className="border border-gray-300 rounded-xl p-2" />
           </div>
         )}
-        {fieldForm.type === 'FILE' && (
+        {['FILE', 'IMAGE', 'PDF'].includes(fieldForm.type) && (
           <div className="grid grid-cols-2 gap-2">
             <input type="number" min="1" max="15" placeholder="Taille max (Mo)" value={fieldForm.maxFileSizeMB}
               onChange={(e) => setFieldForm({ ...fieldForm, maxFileSizeMB: e.target.value })}
               className="border border-gray-300 rounded-xl p-2" />
-            <input type="text" placeholder="Extensions acceptées (ex: pdf, docx)" value={fieldForm.allowedFileTypesText}
-              onChange={(e) => setFieldForm({ ...fieldForm, allowedFileTypesText: e.target.value })}
-              className="border border-gray-300 rounded-xl p-2" />
+            {fieldForm.type === 'FILE' && (
+              <input type="text" placeholder="Extensions acceptées (ex: pdf, docx)" value={fieldForm.allowedFileTypesText}
+                onChange={(e) => setFieldForm({ ...fieldForm, allowedFileTypesText: e.target.value })}
+                className="border border-gray-300 rounded-xl p-2" />
+            )}
           </div>
         )}
-        {fieldForm.type === 'FILE' && (
+        {['FILE', 'IMAGE', 'PDF'].includes(fieldForm.type) && (
           <p className="text-xs text-gray-500 -mt-2">
-            Laissez vide pour accepter tout type/toute taille (jusqu'à 15 Mo, plafond serveur).
+            {fieldForm.type === 'IMAGE' && "Le candidat ne pourra envoyer qu'une image (JPG, PNG, WebP). "}
+            {fieldForm.type === 'PDF' && "Le candidat ne pourra envoyer qu'un fichier PDF. "}
+            Laissez la taille vide pour accepter jusqu'à 15 Mo (plafond serveur).
           </p>
         )}
 
@@ -679,7 +685,7 @@ function ApplicationsTab({ job, canView, canReview, role }) {
               <div key={key}>
                 <dt className="inline font-semibold">{fieldLabelById.get(key) || key} : </dt>
                 <dd className="inline">
-                  {fieldById.get(key)?.type === 'FILE' && value ? (
+                  {['FILE', 'IMAGE', 'PDF'].includes(fieldById.get(key)?.type) && value ? (
                     <a href={value} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">📎 Voir le fichier</a>
                   ) : (
                     value === true ? 'Oui' : value === false ? 'Non' : String(value ?? '—')

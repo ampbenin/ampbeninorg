@@ -127,6 +127,7 @@ const validateStep = (step, value) => {
 };
 
 const INPUT_TYPE = { EMAIL: "email", NUMBER: "number", DATE: "date", PHONE: "tel" };
+const FILE_ACCEPT_BY_TYPE = { IMAGE: "image/*", PDF: ".pdf" };
 
 export default function JobApplicationForm({ jobPostingId }) {
   const [form, setForm] = useState(null);
@@ -446,7 +447,7 @@ export default function JobApplicationForm({ jobPostingId }) {
                 />
               )}
 
-              {currentStep.type === "FILE" && (
+              {["FILE", "IMAGE", "PDF"].includes(currentStep.type) && (
                 <div className="tf-file-field">
                   {answers[currentStep.id] ? (
                     <div className="tf-file-chosen">
@@ -460,7 +461,11 @@ export default function JobApplicationForm({ jobPostingId }) {
                         type="file"
                         hidden
                         disabled={uploadingFieldId === currentStep.id}
-                        accept={(currentStep.validation?.allowedFileTypes || []).map((t) => `.${t}`).join(",") || undefined}
+                        accept={
+                          (currentStep.validation?.allowedFileTypes || []).map((t) => `.${t}`).join(",") ||
+                          FILE_ACCEPT_BY_TYPE[currentStep.type] ||
+                          undefined
+                        }
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) uploadFile(currentStep.id, file, currentStep.validation);
@@ -485,7 +490,7 @@ export default function JobApplicationForm({ jobPostingId }) {
                   ← Précédent
                 </button>
                 <span className="tf-nav__spacer" />
-                {!["SELECT", "CHECKBOX", "FILE"].includes(currentStep.type) && (
+                {!["SELECT", "CHECKBOX", "FILE", "IMAGE", "PDF"].includes(currentStep.type) && (
                   <span className="tf-nav__hint">Appuyez sur Entrée ↵</span>
                 )}
                 <button type="submit" className="tf-btn tf-btn--primary" disabled={uploadingFieldId === currentStep.id}>Suivant →</button>
