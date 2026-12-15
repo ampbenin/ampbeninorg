@@ -10,6 +10,7 @@
 // pilote toujours le dégradé/l'accent (derivePalette), le texte pilote
 // toutes les nuances de blanc du gabarit (via textRgba ci-dessous).
 import { useEffect, useMemo, useRef, useState } from "react";
+import jsPDF from "jspdf";
 
 const API_BASE = import.meta.env.PUBLIC_API_BASE || "";
 const DEFAULT_BACKGROUND_COLOR = "#1B4332"; // vert AMP Bénin
@@ -128,6 +129,47 @@ const validateStep = (step, value) => {
 
 const INPUT_TYPE = { EMAIL: "email", NUMBER: "number", DATE: "date", PHONE: "tel" };
 const FILE_ACCEPT_BY_TYPE = { IMAGE: "image/*", PDF: ".pdf" };
+
+// Génère et télécharge le PDF du document à signer (type SIGN_DOCUMENT) : le texte
+// configuré par le staff + nom du candidat et date ajoutés automatiquement en bas
+// de page. Le candidat le signe de son côté (impression/scan ou photo) puis
+// renvoie le fichier signé via le même champ (voir rendu currentStep.type === "SIGN_DOCUMENT").
+function downloadSignDocumentPdf(documentText, applicantName) {
+  const doc = new jsPDF();
+  const margin = 20;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const maxWidth = pageWidth - margin * 2;
+  let y = 22;
+
+  doc.setFontSize(16);
+  doc.text("Document à signer", margin, y);
+  y += 12;
+
+  doc.setFontSize(11);
+  const lines = doc.splitTextToSize(documentText || "", maxWidth);
+  for (const line of lines) {
+    if (y > pageHeight - 20) {
+      doc.addPage();
+      y = 20;
+    }
+    doc.text(line, margin, y);
+    y += 6;
+  }
+
+  if (y > pageHeight - 50) {
+    doc.addPage();
+    y = 20;
+  }
+  y += 14;
+  doc.text(`Nom et prénom : ${applicantName}`, margin, y);
+  y += 8;
+  doc.text(`Date : ${new Date().toLocaleDateString("fr-FR")}`, margin, y);
+  y += 20;
+  doc.text("Signature : _______________________", margin, y);
+
+  doc.save(`document-a-signer-${applicantName.replace(/\s+/g, "-")}.pdf`);
+}
 
 export default function JobApplicationForm({ jobPostingId }) {
   const [form, setForm] = useState(null);
@@ -447,7 +489,22 @@ export default function JobApplicationForm({ jobPostingId }) {
                 />
               )}
 
-              {["FILE", "IMAGE", "PDF"].includes(currentStep.type) && (
+              {currentStep.type === "SIGN_DOCUMENT" && (
+                <button
+                  type="button"
+                  className="tf-btn tf-btn--ghost tf-sign-download-btn"
+                  onClick={() =>
+                    downloadSignDocumentPdf(
+                      currentStep.validation?.documentText,
+                      `${answers.applicantFirstName || ""} ${answers.applicantLastName || ""}`.trim() || "Candidat"
+                    )
+                  }
+                >
+                  📄 Télécharger le document à signer
+                </button>
+              )}
+
+              {["FILE", "IMAGE", "PDF", "SIGN_DOCUMENT"].includes(currentStep.type) && (
                 <div className="tf-file-field">
                   {answers[currentStep.id] ? (
                     <div className="tf-file-chosen">
@@ -456,7 +513,11 @@ export default function JobApplicationForm({ jobPostingId }) {
                     </div>
                   ) : (
                     <label className="tf-file-upload-btn">
-                      {uploadingFieldId === currentStep.id ? "Envoi..." : "📎 Choisir un fichier"}
+                      {uploadingFieldId === currentStep.id
+                        ? "Envoi..."
+                        : currentStep.type === "SIGN_DOCUMENT"
+                        ? "📎 Envoyer le document signé"
+                        : "📎 Choisir un fichier"}
                       <input
                         type="file"
                         hidden
@@ -490,7 +551,7 @@ export default function JobApplicationForm({ jobPostingId }) {
                   ← Précédent
                 </button>
                 <span className="tf-nav__spacer" />
-                {!["SELECT", "CHECKBOX", "FILE", "IMAGE", "PDF"].includes(currentStep.type) && (
+                {!["SELECT", "CHECKBOX", "FILE", "IMAGE", "PDF", "SIGN_DOCUMENT"].includes(currentStep.type) && (
                   <span className="tf-nav__hint">Appuyez sur Entrée ↵</span>
                 )}
                 <button type="submit" className="tf-btn tf-btn--primary" disabled={uploadingFieldId === currentStep.id}>Suivant →</button>
@@ -580,6 +641,7 @@ function JobApplicationFormStyles({ palette, textColor, textRgb }) {
       }
       .tf-choice--selected .tf-choice__badge { background: ${palette.accent}; color: ${palette.accentDark}; }
 
+      .tf-sign-download-btn { margin-bottom: var(--sp-4); }
       .tf-file-field { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
       .tf-file-upload-btn {
         display: inline-block; background: ${t(0.14)}; color: ${textColor};

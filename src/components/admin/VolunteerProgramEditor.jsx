@@ -50,14 +50,20 @@ const FIELD_TYPES = [
   { value: "CHECKBOX", label: "Case à cocher" },
   { value: "IMAGE", label: "Image" },
   { value: "PDF", label: "PDF" },
+  { value: "SIGN_DOCUMENT", label: "Document à signer (texte généré + upload signé)" },
 ];
 
 // Types dédiés au formulaire de preuve d'une tâche — volontairement
-// DISTINCT de FIELD_TYPES (formulaire de candidature) : URL n'apparaît
-// jamais comme option dans le constructeur de candidature, que l'assistant
-// candidat (VolunteerApplicationForm.jsx) ne sait pas rendre (IMAGE/PDF, en
-// revanche, sont communs aux deux formulaires depuis le 2026-12-15).
-const PROOF_FIELD_TYPES = [...FIELD_TYPES, { value: "URL", label: "URL (avec aperçu du lien)" }];
+// DISTINCT de FIELD_TYPES (formulaire de candidature) : URL n'apparaît jamais
+// comme option dans le constructeur de candidature, et SIGN_DOCUMENT
+// (texte généré + nom du candidat) n'a pas de sens hors d'une candidature —
+// ni l'un ni l'autre que l'assistant candidat (VolunteerApplicationForm.jsx)
+// ne sait rendre dans ce contexte (IMAGE/PDF, en revanche, sont communs aux
+// deux formulaires depuis le 2026-12-15).
+const PROOF_FIELD_TYPES = [
+  ...FIELD_TYPES.filter((t) => t.value !== "SIGN_DOCUMENT"),
+  { value: "URL", label: "URL (avec aperçu du lien)" },
+];
 
 const CONDITIONAL_TRIGGER_TYPES = ["SELECT", "CHECKBOX"];
 const APPLICANT_FIELD_IDS = ["applicantFirstName", "applicantLastName", "applicantEmail", "applicantPhone"];
@@ -100,7 +106,7 @@ const getFieldDepth = (field, fieldsById, guard = new Set()) => {
 const formatResponseValue = (field, value) => {
   if (value === undefined || value === null || value === "") return "—";
   if (field.type === "CHECKBOX") return value ? "Oui" : "Non";
-  if (["FILE", "IMAGE", "PDF"].includes(field.type)) {
+  if (["FILE", "IMAGE", "PDF", "SIGN_DOCUMENT"].includes(field.type)) {
     return (
       <a href={value} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline" onClick={(e) => e.stopPropagation()}>
         📎 Voir le fichier
@@ -135,6 +141,7 @@ function formatRelativeActivity(dateStr) {
 const emptyFieldForm = {
   id: "", label: "", type: "TEXT", required: false, optionsText: "",
   minLength: "", maxLength: "", pattern: "", min: "", max: "",
+  documentText: "",
   conditionalFieldId: "", conditionalValues: [],
 };
 
@@ -837,6 +844,7 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
         pattern: fieldForm.pattern || "",
         min: fieldForm.min ? Number(fieldForm.min) : null,
         max: fieldForm.max ? Number(fieldForm.max) : null,
+        documentText: fieldForm.documentText || "",
       },
       conditional: isLocked || !fieldForm.conditionalFieldId
         ? { fieldId: "", values: [] }
@@ -865,6 +873,7 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
       pattern: field.validation?.pattern || "",
       min: field.validation?.min ?? "",
       max: field.validation?.max ?? "",
+      documentText: field.validation?.documentText || "",
       conditionalFieldId: field.conditional?.fieldId || "",
       conditionalValues: field.conditional?.values || [],
     });
@@ -2073,6 +2082,19 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
                     <input type="number" placeholder="Max" value={fieldForm.max}
                       onChange={(e) => setFieldForm({ ...fieldForm, max: e.target.value })}
                       className="border border-gray-300 rounded-xl p-2" />
+                  </div>
+                )}
+                {fieldForm.type === "SIGN_DOCUMENT" && (
+                  <div>
+                    <textarea rows={6} placeholder="Texte du document (ex : charte d'engagement, règlement intérieur...)"
+                      value={fieldForm.documentText}
+                      onChange={(e) => setFieldForm({ ...fieldForm, documentText: e.target.value })}
+                      className="w-full border border-gray-300 rounded-xl p-2" />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Le candidat téléchargera un PDF contenant ce texte, avec son nom et la date ajoutés
+                      automatiquement en bas de page. Il devra ensuite le signer et renvoyer la version
+                      signée (scan ou photo) pour continuer.
+                    </p>
                   </div>
                 )}
 

@@ -32,6 +32,7 @@ const FIELD_TYPES = [
   { value: 'FILE', label: 'Fichier (CV, diplôme...)' },
   { value: 'IMAGE', label: 'Image' },
   { value: 'PDF', label: 'PDF' },
+  { value: 'SIGN_DOCUMENT', label: 'Document à signer (texte généré + upload signé)' },
 ];
 
 const STATUS_LABELS = {
@@ -68,6 +69,7 @@ const emptyFieldForm = {
   label: '', type: 'TEXT', required: false, optionsText: '',
   minLength: '', maxLength: '', pattern: '', min: '', max: '',
   maxFileSizeMB: '', allowedFileTypesText: '',
+  documentText: '',
   conditionalFieldId: '', conditionalValues: [],
 };
 
@@ -251,6 +253,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
         allowedFileTypes: fieldForm.allowedFileTypesText
           ? fieldForm.allowedFileTypesText.split(',').map((t) => t.trim().toLowerCase().replace(/^\./, '')).filter(Boolean)
           : [],
+        documentText: fieldForm.documentText || '',
       },
       conditional: !fieldForm.conditionalFieldId
         ? { fieldId: '', values: [] }
@@ -280,6 +283,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
       max: field.validation?.max ?? '',
       maxFileSizeMB: field.validation?.maxFileSizeMB ?? '',
       allowedFileTypesText: (field.validation?.allowedFileTypes || []).join(', '),
+      documentText: field.validation?.documentText || '',
       conditionalFieldId: field.conditional?.fieldId || '',
       conditionalValues: field.conditional?.values || [],
     });
@@ -533,6 +537,19 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
             Laissez la taille vide pour accepter jusqu'à 15 Mo (plafond serveur).
           </p>
         )}
+        {fieldForm.type === 'SIGN_DOCUMENT' && (
+          <div>
+            <textarea rows={6} placeholder="Texte du document (ex : charte d'engagement, règlement intérieur...)"
+              value={fieldForm.documentText}
+              onChange={(e) => setFieldForm({ ...fieldForm, documentText: e.target.value })}
+              className="w-full border border-gray-300 rounded-xl p-2" />
+            <p className="text-xs text-gray-500 mt-1">
+              Le candidat téléchargera un PDF contenant ce texte, avec son nom et la date ajoutés
+              automatiquement en bas de page. Il devra ensuite le signer et renvoyer la version signée
+              (scan ou photo) pour continuer.
+            </p>
+          </div>
+        )}
 
         <div className="border border-gray-200 rounded-xl p-3">
           <label className="text-sm font-semibold text-gray-700">Afficher ce champ seulement si...</label>
@@ -685,7 +702,7 @@ function ApplicationsTab({ job, canView, canReview, role }) {
               <div key={key}>
                 <dt className="inline font-semibold">{fieldLabelById.get(key) || key} : </dt>
                 <dd className="inline">
-                  {['FILE', 'IMAGE', 'PDF'].includes(fieldById.get(key)?.type) && value ? (
+                  {['FILE', 'IMAGE', 'PDF', 'SIGN_DOCUMENT'].includes(fieldById.get(key)?.type) && value ? (
                     <a href={value} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">📎 Voir le fichier</a>
                   ) : (
                     value === true ? 'Oui' : value === false ? 'Non' : String(value ?? '—')
