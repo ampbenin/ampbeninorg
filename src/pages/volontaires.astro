@@ -34,6 +34,13 @@ const PROGRAM_TYPE_CTA = {
   RECRUITMENT: 'Postuler →',
   EXPRESSION_OF_INTEREST: 'Manifester mon intérêt →',
 };
+// Le segment d'URL reflète le type du programme (retour utilisateur, 2026-12-18) —
+// voir src/pages/volontaire/[id].astro, personnel/[id].astro, manifestation/[id].astro.
+const PROGRAM_TYPE_PATH = {
+  VOLUNTEERING: 'volontaire',
+  RECRUITMENT: 'personnel',
+  EXPRESSION_OF_INTEREST: 'manifestation',
+};
 ---
 
 <Layout
@@ -105,7 +112,7 @@ const PROGRAM_TYPE_CTA = {
                 {formatDate(p.startDate) && <span>Début : {formatDate(p.startDate)}</span>}
                 {formatDate(p.applicationDeadline) && <span>Candidatures jusqu'au {formatDate(p.applicationDeadline)}</span>}
               </div>
-              <a href={`/volontaires/candidature/${p._id}`} class="btn btn--primary btn--sm">{PROGRAM_TYPE_CTA[p.programType] || 'Postuler →'}</a>
+              <a href={`/${PROGRAM_TYPE_PATH[p.programType] || 'volontaire'}/${p._id}`} class="btn btn--primary btn--sm">{PROGRAM_TYPE_CTA[p.programType] || 'Postuler →'}</a>
             </div>
           </article>
         ))}

@@ -65,6 +65,14 @@ const PROOF_FIELD_TYPES = [
   { value: "URL", label: "URL (avec aperçu du lien)" },
 ];
 
+// Le segment d'URL reflète le type du programme (retour utilisateur, 2026-12-18) —
+// voir src/pages/volontaire/[id].astro, personnel/[id].astro, manifestation/[id].astro.
+const PROGRAM_TYPE_PATH = {
+  VOLUNTEERING: "volontaire",
+  RECRUITMENT: "personnel",
+  EXPRESSION_OF_INTEREST: "manifestation",
+};
+
 const CONDITIONAL_TRIGGER_TYPES = ["SELECT", "CHECKBOX"];
 const APPLICANT_FIELD_IDS = ["applicantFirstName", "applicantLastName", "applicantEmail", "applicantPhone"];
 const APPLICATION_STATUS_LABELS = { PENDING: "En attente", ACCEPTED: "Acceptée", REJECTED: "Rejetée" };
@@ -714,7 +722,8 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
   };
 
   const copyLink = async () => {
-    const url = `${window.location.origin}/volontaires/candidature/${programId}`;
+    const path = PROGRAM_TYPE_PATH[meta.programType] || "volontaire";
+    const url = `${window.location.origin}/${path}/${programId}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);

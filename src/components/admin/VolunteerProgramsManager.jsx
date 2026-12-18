@@ -29,6 +29,13 @@ const PROGRAM_TYPE_COLORS = {
   RECRUITMENT: "bg-purple-100 text-purple-700",
   EXPRESSION_OF_INTEREST: "bg-pink-100 text-pink-700",
 };
+// Le segment d'URL reflète le type du programme (retour utilisateur, 2026-12-18) —
+// voir src/pages/volontaire/[id].astro, personnel/[id].astro, manifestation/[id].astro.
+const PROGRAM_TYPE_PATH = {
+  VOLUNTEERING: "volontaire",
+  RECRUITMENT: "personnel",
+  EXPRESSION_OF_INTEREST: "manifestation",
+};
 
 const emptyForm = {
   title: "", programType: "VOLUNTEERING", coverImageUrl: "", location: "", startDate: "", endDate: "", capacity: "",
@@ -45,7 +52,8 @@ export default function VolunteerProgramsManager() {
   const [copiedId, setCopiedId] = useState(null);
 
   const copyLink = async (program) => {
-    const url = `${window.location.origin}/volontaires/candidature/${program._id}`;
+    const path = PROGRAM_TYPE_PATH[program.programType] || "volontaire";
+    const url = `${window.location.origin}/${path}/${program._id}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedId(program._id);

@@ -1,0 +1,22 @@
+---
+// Lien de candidature pour les programmes de type RECRUITMENT (recrutement de
+// personnel via le module "Programmes de volontariat", voir program.routes.js
+// PROGRAM_TYPES) — même formulaire que volontaires/candidature/[id].astro,
+// juste une URL qui reflète le type du programme (retour utilisateur,
+// 2026-12-18). À NE PAS confondre avec le module Recrutement séparé
+// (offres d'emploi / JobPosting, /recrutement/postuler/[id].astro).
+export const prerender = false;
+import Layout from '../../layouts/BaseLayout.astro';
+import VolunteerApplicationForm from '../../components/VolunteerApplicationForm.jsx';
+
+const { id } = Astro.params;
+---
+
+<Layout
+  title="Postuler — AMP BENIN"
+  description="Postulez à une offre de recrutement de personnel AMP BENIN."
+  url={`https://ampbenin.org/personnel/${id}`}
+  hideChrome
+>
+  <VolunteerApplicationForm programId={id} client:load />
+</Layout>
