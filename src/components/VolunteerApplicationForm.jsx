@@ -13,6 +13,9 @@
 // spécial n'est nécessaire : seule l'extraction finale avant l'envoi diffère.
 import { useEffect, useMemo, useRef, useState } from "react";
 import jsPDF from "jspdf";
+import Flatpickr from "react-flatpickr";
+import { French } from "flatpickr/dist/l10n/fr.js";
+import "flatpickr/dist/themes/airbnb.css";
 
 const API_BASE = import.meta.env.PUBLIC_API_BASE || "";
 
@@ -154,17 +157,22 @@ const PROGRAM_TYPE_LABELS = {
 };
 const programTypeLabels = (programType) => PROGRAM_TYPE_LABELS[programType] || PROGRAM_TYPE_LABELS.VOLUNTEERING;
 
-// Logo AMP BÉNIN (public/images/Logo.png) chargé une seule fois et réutilisé
-// pour chaque génération de PDF — jsPDF#addImage accepte un HTMLImageElement
-// déjà chargé (même origine, pas besoin de dataURL/fetch).
+// Logo officiel AMP BÉNIN — même URL Cloudinary que Header.astro/Footer.astro
+// (celui réellement affiché sur le site ; public/images/Logo.png est un
+// ancien logo obsolète, retour utilisateur 2026-12-18). Chargé une seule fois
+// et réutilisé pour chaque génération de PDF. crossOrigin requis car l'image
+// est hors origine (Cloudinary) — sinon jsPDF#addImage échoue (canvas taint).
+const ORG_LOGO_URL =
+  "https://res.cloudinary.com/diongmuh8/image/upload/f_auto,q_auto,w_300/v1780903877/ong-site/images/Logo.png";
 let logoImagePromise = null;
 function loadOrgLogo() {
   if (!logoImagePromise) {
     logoImagePromise = new Promise((resolve) => {
       const img = new Image();
+      img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = "/images/Logo.png";
+      img.src = ORG_LOGO_URL;
     });
   }
   return logoImagePromise;
@@ -183,12 +191,13 @@ async function downloadSignDocumentPdf(documentText, applicantName) {
 
   const logo = await loadOrgLogo();
   if (logo) {
-    const logoWidth = 16;
+    const logoWidth = 24;
     const logoHeight = (logo.naturalHeight / logo.naturalWidth) * logoWidth;
-    doc.addImage(logo, "PNG", margin, y, logoWidth, logoHeight);
+    doc.addImage(logo, "PNG", (pageWidth - logoWidth) / 2, y, logoWidth, logoHeight);
+    y += logoHeight + 4;
     doc.setFontSize(13);
-    doc.text("AMP BÉNIN", margin + logoWidth + 5, y + logoHeight / 2 + 1.5, { baseline: "middle" });
-    y += Math.max(logoHeight, 10) + 10;
+    doc.text("AMP BÉNIN", pageWidth / 2, y, { align: "center" });
+    y += 14;
   } else {
     y += 4;
   }
@@ -588,7 +597,7 @@ export default function VolunteerApplicationForm({ programId }) {
                 </div>
               )}
 
-              {["TEXT", "EMAIL", "PHONE", "NUMBER", "DATE"].includes(currentStep.type) && (
+              {["TEXT", "EMAIL", "PHONE", "NUMBER"].includes(currentStep.type) && (
                 <input
                   ref={inputRef}
                   className="tf-input"
@@ -596,6 +605,16 @@ export default function VolunteerApplicationForm({ programId }) {
                   placeholder="Tapez votre réponse ici..."
                   value={answers[currentStep.id] || ""}
                   onChange={(e) => setValue(e.target.value)}
+                />
+              )}
+
+              {currentStep.type === "DATE" && (
+                <Flatpickr
+                  className="tf-input"
+                  options={{ locale: French, dateFormat: "Y-m-d", altInput: true, altFormat: "d/m/Y" }}
+                  placeholder="Choisissez une date..."
+                  value={answers[currentStep.id] || ""}
+                  onChange={([date]) => setValue(date ? date.toISOString().slice(0, 10) : "")}
                 />
               )}
 

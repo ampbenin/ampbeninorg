@@ -229,18 +229,23 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
     (f, idx) => CONDITIONAL_TRIGGER_TYPES.includes(f.type) && idx < editingFieldIndex
   );
   const conditionalTriggerField = fieldsById.get(fieldForm.conditionalFieldId);
+  const isEditingLocked = !!(editingFieldId && fieldsById.get(editingFieldId)?.locked);
 
   const submitField = async (e) => {
     e.preventDefault();
     if (!fieldForm.label.trim()) return;
 
+    const originalField = editingFieldId ? fields.find((f) => f.id === editingFieldId) : null;
+    const isLocked = !!originalField?.locked;
+    const type = isLocked ? originalField.type : fieldForm.type;
+
     const field = {
       id: editingFieldId || `f_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       label: fieldForm.label,
-      type: fieldForm.type,
-      required: fieldForm.required,
-      locked: false,
-      options: fieldForm.type === 'SELECT'
+      type,
+      required: isLocked ? true : fieldForm.required,
+      locked: isLocked,
+      options: type === 'SELECT'
         ? fieldForm.optionsText.split(',').map((o) => o.trim()).filter(Boolean)
         : [],
       validation: {
@@ -255,7 +260,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
           : [],
         documentText: fieldForm.documentText || '',
       },
-      conditional: !fieldForm.conditionalFieldId
+      conditional: isLocked || !fieldForm.conditionalFieldId
         ? { fieldId: '', values: [] }
         : { fieldId: fieldForm.conditionalFieldId, values: fieldForm.conditionalValues },
     };
@@ -290,6 +295,11 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
   };
 
   const deleteField = async (fieldId) => {
+    const field = fields.find((f) => f.id === fieldId);
+    if (field?.locked) {
+      alert("Ce champ est indispensable (utilisé pour créer le profil du candidat) et ne peut pas être supprimé.");
+      return;
+    }
     if (!confirm('Supprimer ce champ du formulaire ?')) return;
     const dependents = fields.filter((f) => f.conditional?.fieldId === fieldId);
     const remaining = fields
@@ -453,7 +463,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
                 </div>
               )}
               <div className="flex-1">
-                <strong>{field.label}</strong>
+                <strong>{field.locked && '🔒 '}{field.label}</strong>
                 <span className="text-xs text-gray-500 ml-2">
                   {FIELD_TYPES.find((t) => t.value === field.type)?.label} {field.required && '· obligatoire'}
                 </span>
@@ -464,7 +474,9 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
               {canEdit && (
                 <div className="flex gap-2">
                   <button type="button" onClick={() => editField(field)} className="text-blue-600 hover:underline text-sm">Éditer</button>
-                  <button type="button" onClick={() => deleteField(field.id)} className="text-red-600 hover:underline text-sm">Supprimer</button>
+                  {!field.locked && (
+                    <button type="button" onClick={() => deleteField(field.id)} className="text-red-600 hover:underline text-sm">Supprimer</button>
+                  )}
                 </div>
               )}
             </div>
@@ -475,17 +487,20 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
       {canEdit && (
       <form onSubmit={submitField} className="border-t pt-4 mt-4 space-y-3">
         <h3 className="font-semibold">{editingFieldId ? 'Modifier le champ' : 'Ajouter un champ'}</h3>
+        {isEditingLocked && (
+          <p className="text-xs text-gray-500">🔒 Champ indispensable : seul le libellé peut être modifié.</p>
+        )}
         <input type="text" placeholder="Libellé de la question" value={fieldForm.label}
           onChange={(e) => setFieldForm({ ...fieldForm, label: e.target.value })} required
           className="w-full border border-gray-300 rounded-xl p-2" />
         <div className="grid grid-cols-2 gap-3">
-          <select value={fieldForm.type}
+          <select value={fieldForm.type} disabled={isEditingLocked}
             onChange={(e) => setFieldForm({ ...fieldForm, type: e.target.value })}
-            className="border border-gray-300 rounded-xl p-2">
+            className="border border-gray-300 rounded-xl p-2 disabled:bg-gray-100 disabled:text-gray-400">
             {FIELD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={fieldForm.required}
+            <input type="checkbox" checked={fieldForm.required} disabled={isEditingLocked}
               onChange={(e) => setFieldForm({ ...fieldForm, required: e.target.checked })} />
             Obligatoire
           </label>
@@ -551,6 +566,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
           </div>
         )}
 
+        {!isEditingLocked && (
         <div className="border border-gray-200 rounded-xl p-3">
           <label className="text-sm font-semibold text-gray-700">Afficher ce champ seulement si...</label>
           <select value={fieldForm.conditionalFieldId}
@@ -576,6 +592,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
             </p>
           )}
         </div>
+        )}
 
         <div className="flex gap-3">
           <button type="submit" className="flex-1 bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700">
