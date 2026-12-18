@@ -141,16 +141,57 @@ const validateStep = (step, value) => {
 const INPUT_TYPE = { EMAIL: "email", NUMBER: "number", DATE: "date", PHONE: "tel" };
 const FILE_ACCEPT_BY_TYPE = { IMAGE: "image/*", PDF: ".pdf" };
 
+// Même fonctionnement pour les 3 types de programme (voir program.routes.js
+// PROGRAM_TYPES) — seuls les mots affichés au candidat changent selon le type.
+const PROGRAM_TYPE_LABELS = {
+  VOLUNTEERING: { verb: "Postuler", noun: "candidature", doneTitle: "Candidature envoyée !" },
+  RECRUITMENT: { verb: "Postuler", noun: "candidature", doneTitle: "Candidature envoyée !" },
+  EXPRESSION_OF_INTEREST: {
+    verb: "Manifester mon intérêt",
+    noun: "manifestation d'intérêt",
+    doneTitle: "Manifestation d'intérêt envoyée !",
+  },
+};
+const programTypeLabels = (programType) => PROGRAM_TYPE_LABELS[programType] || PROGRAM_TYPE_LABELS.VOLUNTEERING;
+
+// Logo AMP BÉNIN (public/images/Logo.png) chargé une seule fois et réutilisé
+// pour chaque génération de PDF — jsPDF#addImage accepte un HTMLImageElement
+// déjà chargé (même origine, pas besoin de dataURL/fetch).
+let logoImagePromise = null;
+function loadOrgLogo() {
+  if (!logoImagePromise) {
+    logoImagePromise = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = "/images/Logo.png";
+    });
+  }
+  return logoImagePromise;
+}
+
 // Génère et télécharge le PDF du document à signer (type SIGN_DOCUMENT) : le texte
 // configuré par le staff + nom du candidat et date ajoutés automatiquement en bas
 // de page. Même mécanique que JobApplicationForm.jsx#downloadSignDocumentPdf.
-function downloadSignDocumentPdf(documentText, applicantName) {
+async function downloadSignDocumentPdf(documentText, applicantName) {
   const doc = new jsPDF();
   const margin = 20;
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const maxWidth = pageWidth - margin * 2;
-  let y = 22;
+  let y = 18;
+
+  const logo = await loadOrgLogo();
+  if (logo) {
+    const logoWidth = 16;
+    const logoHeight = (logo.naturalHeight / logo.naturalWidth) * logoWidth;
+    doc.addImage(logo, "PNG", margin, y, logoWidth, logoHeight);
+    doc.setFontSize(13);
+    doc.text("AMP BÉNIN", margin + logoWidth + 5, y + logoHeight / 2 + 1.5, { baseline: "middle" });
+    y += Math.max(logoHeight, 10) + 10;
+  } else {
+    y += 4;
+  }
 
   doc.setFontSize(16);
   doc.text("Document à signer", margin, y);
@@ -363,6 +404,8 @@ export default function VolunteerApplicationForm({ programId }) {
     );
   }
 
+  const typeLabels = programTypeLabels(form?.programType);
+
   if (done) {
     return (
       <div className="tf-shell tf-shell--center">
@@ -371,10 +414,10 @@ export default function VolunteerApplicationForm({ programId }) {
             <circle className="tf-check__circle" cx="26" cy="26" r="24" fill="none" />
             <path className="tf-check__mark" fill="none" d="M14 27l7 7 16-16" />
           </svg>
-          <h1 className="tf-done__title">Candidature envoyée !</h1>
+          <h1 className="tf-done__title">{typeLabels.doneTitle}</h1>
           <p className="tf-done__subtitle">
             {programId
-              ? <>Merci pour votre candidature au programme « {form.title} ». Vous recevrez un email si votre profil est retenu.</>
+              ? <>Merci pour votre {typeLabels.noun} au programme « {form.title} ». Vous recevrez un email si votre profil est retenu.</>
               : <>Merci pour votre intérêt envers le volontariat AMP BÉNIN. Notre équipe vous recontactera par email dès qu'une opportunité correspond à votre profil.</>}
           </p>
           <a href="/volontaires" className="tf-btn tf-btn--primary">Retour aux programmes</a>
@@ -386,7 +429,7 @@ export default function VolunteerApplicationForm({ programId }) {
 
   if (!started) {
     const isLongDesc = (form.description || "").length > 180;
-    const coverTitle = programId ? `Postuler — ${form.title}` : "Devenir volontaire AMP BÉNIN";
+    const coverTitle = programId ? `${typeLabels.verb} — ${form.title}` : "Devenir volontaire AMP BÉNIN";
     return (
       <div className="tf-shell tf-shell--center">
         <div className="tf-cover">

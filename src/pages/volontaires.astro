@@ -21,6 +21,19 @@ try {
 }
 
 const formatDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+
+// Même 3 types que l'admin (voir server-amp-sites/cloudflare/src/routes/volunteer/program.routes.js
+// PROGRAM_TYPES) — seuls les mots affichés changent, le fonctionnement reste identique.
+const PROGRAM_TYPE_BADGES = {
+  VOLUNTEERING: 'Volontariat',
+  RECRUITMENT: 'Recrutement',
+  EXPRESSION_OF_INTEREST: "Manifestation d'intérêt",
+};
+const PROGRAM_TYPE_CTA = {
+  VOLUNTEERING: 'Postuler →',
+  RECRUITMENT: 'Postuler →',
+  EXPRESSION_OF_INTEREST: 'Manifester mon intérêt →',
+};
 ---
 
 <Layout
@@ -84,6 +97,7 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'nu
               <div class="vol-card__img-wrap vol-card__img-wrap--placeholder" aria-hidden="true">🌍</div>
             )}
             <div class="vol-card__body">
+              <span class="vol-card__badge vol-card__badge--type">{PROGRAM_TYPE_BADGES[p.programType] || 'Volontariat'}</span>
               {p.location && <span class="vol-card__badge">{p.location}</span>}
               <h3 class="vol-card__title">{p.title}</h3>
               {p.description && <p class="vol-card__desc">{p.description}</p>}
@@ -91,7 +105,7 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'nu
                 {formatDate(p.startDate) && <span>Début : {formatDate(p.startDate)}</span>}
                 {formatDate(p.applicationDeadline) && <span>Candidatures jusqu'au {formatDate(p.applicationDeadline)}</span>}
               </div>
-              <a href={`/volontaires/candidature/${p._id}`} class="btn btn--primary btn--sm">Postuler →</a>
+              <a href={`/volontaires/candidature/${p._id}`} class="btn btn--primary btn--sm">{PROGRAM_TYPE_CTA[p.programType] || 'Postuler →'}</a>
             </div>
           </article>
         ))}
@@ -213,6 +227,11 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'nu
     padding: var(--sp-1) var(--sp-3);
     border-radius: var(--r-full);
     margin-bottom: var(--sp-3);
+    margin-right: var(--sp-2);
+  }
+  .vol-card__badge--type {
+    background: var(--col-primary);
+    color: var(--col-white);
   }
   .vol-card__title {
     font-family: var(--font-heading);

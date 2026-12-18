@@ -130,17 +130,45 @@ const validateStep = (step, value) => {
 const INPUT_TYPE = { EMAIL: "email", NUMBER: "number", DATE: "date", PHONE: "tel" };
 const FILE_ACCEPT_BY_TYPE = { IMAGE: "image/*", PDF: ".pdf" };
 
+// Logo AMP BÉNIN (public/images/Logo.png) chargé une seule fois et réutilisé
+// pour chaque génération de PDF — jsPDF#addImage accepte un HTMLImageElement
+// déjà chargé (même origine, pas besoin de dataURL/fetch).
+let logoImagePromise = null;
+function loadOrgLogo() {
+  if (!logoImagePromise) {
+    logoImagePromise = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = "/images/Logo.png";
+    });
+  }
+  return logoImagePromise;
+}
+
 // Génère et télécharge le PDF du document à signer (type SIGN_DOCUMENT) : le texte
 // configuré par le staff + nom du candidat et date ajoutés automatiquement en bas
 // de page. Le candidat le signe de son côté (impression/scan ou photo) puis
 // renvoie le fichier signé via le même champ (voir rendu currentStep.type === "SIGN_DOCUMENT").
-function downloadSignDocumentPdf(documentText, applicantName) {
+async function downloadSignDocumentPdf(documentText, applicantName) {
   const doc = new jsPDF();
   const margin = 20;
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const maxWidth = pageWidth - margin * 2;
-  let y = 22;
+  let y = 18;
+
+  const logo = await loadOrgLogo();
+  if (logo) {
+    const logoWidth = 16;
+    const logoHeight = (logo.naturalHeight / logo.naturalWidth) * logoWidth;
+    doc.addImage(logo, "PNG", margin, y, logoWidth, logoHeight);
+    doc.setFontSize(13);
+    doc.text("AMP BÉNIN", margin + logoWidth + 5, y + logoHeight / 2 + 1.5, { baseline: "middle" });
+    y += Math.max(logoHeight, 10) + 10;
+  } else {
+    y += 4;
+  }
 
   doc.setFontSize(16);
   doc.text("Document à signer", margin, y);

@@ -312,7 +312,7 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
   const [blacklist, setBlacklist] = useState([]);
 
   const [meta, setMeta] = useState({
-    title: "", description: "", coverImageUrl: "", location: "", startDate: "", endDate: "",
+    title: "", programType: "VOLUNTEERING", description: "", coverImageUrl: "", location: "", startDate: "", endDate: "",
     capacity: "", accessMode: "APPLICATION", applicationDeadline: "",
     status: "DRAFT", brandColor: "", contactWhatsapp: "", contactEmail: "",
     admissionInstructions: "", missionValidationThreshold: 100,
@@ -401,6 +401,7 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
       setProgram(data);
       setMeta({
         title: data.title || "",
+        programType: data.programType || "VOLUNTEERING",
         description: data.description || "",
         coverImageUrl: data.coverImageUrl || "",
         location: data.location || "",
@@ -1848,6 +1849,15 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
             <input type="text" placeholder="Titre" value={meta.title}
               onChange={(e) => setMeta({ ...meta, title: e.target.value })} required
               className="w-full border border-yellow-300 rounded-xl p-3" />
+            <div>
+              <label className="text-sm text-gray-600">Type de programme</label>
+              <select value={meta.programType} onChange={(e) => setMeta({ ...meta, programType: e.target.value })}
+                className="w-full border border-yellow-300 rounded-xl p-3">
+                <option value="VOLUNTEERING">Volontariat</option>
+                <option value="RECRUITMENT">Recrutement de personnel</option>
+                <option value="EXPRESSION_OF_INTEREST">Manifestation d'intérêt</option>
+              </select>
+            </div>
             <textarea placeholder="Description" rows={3} value={meta.description}
               onChange={(e) => setMeta({ ...meta, description: e.target.value })}
               className="w-full border border-yellow-300 rounded-xl p-3" />

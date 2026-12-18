@@ -14,8 +14,24 @@ const STATUS_COLORS = {
   CLOSED: "bg-orange-100 text-orange-700",
 };
 
+// Même fonctionnement pour les 3 types (candidature, acceptation, suivi des
+// tâches, attestations...) — voir program.routes.js PROGRAM_TYPES. Choisi
+// par l'admin à la création, modifiable ensuite dans l'onglet "Informations"
+// de VolunteerProgramEditor.jsx. Seuls les textes affichés au candidat
+// changent selon le type (voir VolunteerApplicationForm.jsx).
+const PROGRAM_TYPE_LABELS = {
+  VOLUNTEERING: "Volontariat",
+  RECRUITMENT: "Recrutement de personnel",
+  EXPRESSION_OF_INTEREST: "Manifestation d'intérêt",
+};
+const PROGRAM_TYPE_COLORS = {
+  VOLUNTEERING: "bg-blue-100 text-blue-700",
+  RECRUITMENT: "bg-purple-100 text-purple-700",
+  EXPRESSION_OF_INTEREST: "bg-pink-100 text-pink-700",
+};
+
 const emptyForm = {
-  title: "", coverImageUrl: "", location: "", startDate: "", endDate: "", capacity: "",
+  title: "", programType: "VOLUNTEERING", coverImageUrl: "", location: "", startDate: "", endDate: "", capacity: "",
   accessMode: "APPLICATION", applicationDeadline: "", status: "DRAFT",
 };
 
@@ -110,7 +126,7 @@ export default function VolunteerProgramsManager() {
   return (
     <div className="p-6 bg-gradient-to-br from-green-50 via-blue-50 to-violet-50 min-h-screen rounded-lg shadow-md">
       <h2 className="text-2xl font-extrabold text-yellow-700 mb-4 text-center">
-        🤝 Créer un programme de volontariat
+        🤝 Créer un programme
       </h2>
 
       <form onSubmit={handleSubmit} className="space-y-4 mb-8 max-w-2xl mx-auto">
@@ -119,6 +135,15 @@ export default function VolunteerProgramsManager() {
           onChange={handleChange} required
           className="w-full border border-yellow-300 rounded-xl p-3 focus:ring-2 focus:ring-yellow-400 outline-none shadow-sm"
         />
+        <div>
+          <label className="text-sm text-gray-600">Type de programme</label>
+          <select name="programType" value={form.programType} onChange={handleChange}
+            className="w-full border border-yellow-300 rounded-xl p-3 focus:ring-2 focus:ring-yellow-400 outline-none shadow-sm">
+            {Object.entries(PROGRAM_TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
         <div>
           <input
             type="url" name="coverImageUrl" placeholder="URL de l'image de couverture (aperçu affiché sur le catalogue public)"
@@ -199,6 +224,7 @@ export default function VolunteerProgramsManager() {
             <thead className="bg-yellow-100">
               <tr>
                 <th className="px-4 py-2 border">Titre</th>
+                <th className="px-4 py-2 border">Type</th>
                 <th className="px-4 py-2 border">Lieu</th>
                 <th className="px-4 py-2 border">Statut</th>
                 <th className="px-4 py-2 border">Accès</th>
@@ -209,6 +235,11 @@ export default function VolunteerProgramsManager() {
               {programs.map((p) => (
                 <tr key={p._id} className="hover:bg-yellow-50">
                   <td className="px-4 py-2 border">{p.title}</td>
+                  <td className="px-4 py-2 border">
+                    <span className={`px-2 py-1 rounded-full text-xs font-bold ${PROGRAM_TYPE_COLORS[p.programType] || PROGRAM_TYPE_COLORS.VOLUNTEERING}`}>
+                      {PROGRAM_TYPE_LABELS[p.programType] || PROGRAM_TYPE_LABELS.VOLUNTEERING}
+                    </span>
+                  </td>
                   <td className="px-4 py-2 border">{p.location || "—"}</td>
                   <td className="px-4 py-2 border">
                     <span className={`px-2 py-1 rounded-full text-xs font-bold ${STATUS_COLORS[p.status]}`}>
