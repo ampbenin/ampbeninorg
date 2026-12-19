@@ -168,6 +168,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
   const [estimatedDuration, setEstimatedDuration] = useState(job.applicationForm?.estimatedDuration || '');
   const [backgroundColor, setBackgroundColor] = useState(job.applicationForm?.backgroundColor || '');
   const [textColor, setTextColor] = useState(job.applicationForm?.textColor || '');
+  const [priorityBuiltinId, setPriorityBuiltinId] = useState(job.applicationForm?.priorityBuiltinId || 'applicantFirstName');
   const [templates, setTemplates] = useState([]);
   const [importTemplateId, setImportTemplateId] = useState('');
   const [editingFieldId, setEditingFieldId] = useState(null);
@@ -178,6 +179,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
     setEstimatedDuration(job.applicationForm?.estimatedDuration || '');
     setBackgroundColor(job.applicationForm?.backgroundColor || '');
     setTextColor(job.applicationForm?.textColor || '');
+    setPriorityBuiltinId(job.applicationForm?.priorityBuiltinId || 'applicantFirstName');
   }, [job]);
 
   useEffect(() => {
@@ -198,6 +200,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
       estimatedDuration: patch.estimatedDuration ?? estimatedDuration,
       backgroundColor: patch.backgroundColor ?? backgroundColor,
       textColor: patch.textColor ?? textColor,
+      priorityBuiltinId: patch.priorityBuiltinId ?? priorityBuiltinId,
     };
     try {
       const updated = await adminFetch(`/api/cms/jobs/admin/${job._id}`, {
@@ -208,6 +211,7 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
       setEstimatedDuration(updated.applicationForm?.estimatedDuration ?? next.estimatedDuration);
       setBackgroundColor(updated.applicationForm?.backgroundColor ?? next.backgroundColor);
       setTextColor(updated.applicationForm?.textColor ?? next.textColor);
+      setPriorityBuiltinId(updated.applicationForm?.priorityBuiltinId ?? next.priorityBuiltinId);
       onSaved?.();
     } catch (err) {
       alert(err.message || 'Erreur lors de l\'enregistrement du formulaire');
@@ -221,6 +225,8 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
   };
 
   const saveAppearance = (patch) => persist(patch);
+
+  const savePriorityBuiltinId = (value) => persist({ priorityBuiltinId: value });
 
   const isTextType = ['TEXT', 'TEXTAREA', 'EMAIL', 'PHONE'].includes(fieldForm.type);
   const fieldsById = new Map(fields.map((f) => [f.id, f]));
@@ -444,6 +450,23 @@ function FormBuilderTab({ job, applyUrl, onSaved, canEdit }) {
           Enregistrer ce formulaire comme modèle
         </button>
       </div>
+      )}
+
+      {canEdit && (
+        <div className="border border-gray-200 rounded-xl p-3 mb-3 bg-gray-50">
+          <label className="text-sm font-semibold text-gray-700">
+            Champ prioritaire (obligatoire en plus de l'email 🔒)
+          </label>
+          <select value={priorityBuiltinId} onChange={(e) => savePriorityBuiltinId(e.target.value)}
+            className="w-full border border-gray-300 rounded-xl p-2 mt-1">
+            <option value="applicantFirstName">Prénom</option>
+            <option value="applicantLastName">Nom</option>
+          </select>
+          <p className="text-xs text-gray-500 mt-1">
+            Seuls l'email et ce champ sont obligatoires et verrouillés — l'autre (prénom ou nom) devient un champ
+            normal, modifiable librement.
+          </p>
+        </div>
       )}
 
       <div className="space-y-2">
