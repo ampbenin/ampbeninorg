@@ -328,6 +328,7 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
   const [copied, setCopied] = useState(false);
 
   const [formFields, setFormFields] = useState([]);
+  const [priorityBuiltinId, setPriorityBuiltinId] = useState("applicantFirstName");
   // Dérivé de formFields dès sa déclaration — utilisé par loadApplications
   // ci-dessous, défini plus loin dans ce composant. Bug trouvé le
   // 2026-11-24 : quand ce dérivé restait déclaré après loadApplications
@@ -427,6 +428,7 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
       });
       setFormFields(data.applicationForm?.fields || []);
       setEstimatedDuration(data.applicationForm?.estimatedDuration || "");
+      setPriorityBuiltinId(data.applicationForm?.priorityBuiltinId || "applicantFirstName");
       setTasks(data.tasks || []);
 
       // Réservé ADMIN/EDITOR côté backend (routes/volunteerFormTemplateRoute.js)
@@ -765,6 +767,19 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
       });
     } catch (err) {
       alert(err.message || "Erreur lors de l'enregistrement de la durée");
+    }
+  };
+
+  const savePriorityBuiltinId = async (value) => {
+    try {
+      const updated = await adminFetch(`/api/volunteer-programs/${programId}`, {
+        method: "PUT",
+        body: JSON.stringify({ priorityBuiltinId: value }),
+      });
+      setPriorityBuiltinId(updated.applicationForm?.priorityBuiltinId || value);
+      setFormFields(updated.applicationForm?.fields || formFields);
+    } catch (err) {
+      alert(err.message || "Erreur lors de l'enregistrement du champ prioritaire");
     }
   };
 
@@ -1987,9 +2002,21 @@ export default function VolunteerProgramEditor({ programId, onBack }) {
           ) : (
             <div className="space-y-6">
               <p className="text-sm text-gray-600">
-                Prénom, Nom et Email sont indispensables (verrouillés 🔒) — Téléphone est entièrement libre.
+                Email est indispensable (verrouillé 🔒), ainsi que le champ prioritaire choisi ci-dessous
+                (Prénom ou Nom) — l'autre et Téléphone sont entièrement libres.
                 Ajoutez ici les champs supplémentaires spécifiques à ce programme.
               </p>
+
+              <div className="border border-gray-200 rounded-xl p-3 bg-gray-50">
+                <label className="text-sm font-semibold text-gray-700">
+                  Champ prioritaire (obligatoire en plus de l'email 🔒)
+                </label>
+                <select value={priorityBuiltinId} onChange={(e) => savePriorityBuiltinId(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl p-2 mt-1">
+                  <option value="applicantFirstName">Prénom</option>
+                  <option value="applicantLastName">Nom</option>
+                </select>
+              </div>
 
               <form onSubmit={saveEstimatedDuration} className="flex gap-2 items-center">
                 <input type="text" placeholder="Durée estimée affichée au candidat (ex : 5 minutes)"
