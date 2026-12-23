@@ -116,6 +116,7 @@ const validateStep = (step, value) => {
   if (isEmpty) return true;
 
   if (step.type === "EMAIL" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value))) return false;
+  if (step.type === "PHONE" && !/^[0-9]{10}$/.test(String(value))) return false;
 
   const v = step.validation || {};
   if (["TEXT", "TEXTAREA", "EMAIL", "PHONE"].includes(step.type)) {
@@ -602,9 +603,17 @@ export default function VolunteerApplicationForm({ programId }) {
                   ref={inputRef}
                   className="tf-input"
                   type={INPUT_TYPE[currentStep.type] || "text"}
-                  placeholder="Tapez votre réponse ici..."
+                  inputMode={currentStep.type === "PHONE" ? "numeric" : undefined}
+                  maxLength={currentStep.type === "PHONE" ? 10 : undefined}
+                  placeholder={currentStep.type === "PHONE" ? "10 chiffres, sans +229" : "Tapez votre réponse ici..."}
                   value={answers[currentStep.id] || ""}
-                  onChange={(e) => setValue(e.target.value)}
+                  onChange={(e) =>
+                    setValue(
+                      currentStep.type === "PHONE"
+                        ? e.target.value.replace(/\D/g, "").slice(0, 10)
+                        : e.target.value
+                    )
+                  }
                 />
               )}
 
